@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0f172a">
+  <title>Disciplina</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --success: #4ade80;
+      --danger: #f87171;
+      --border: #334155;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      padding-bottom: 85px;
+    }
+    header {
+      padding: 18px 20px 12px;
+      position: sticky;
+      top: 0;
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(12px);
+      z-index: 10;
+      border-bottom: 1px solid var(--border);
+    }
+    header h1 { font-size: 1.35rem; font-weight: 700; }
+    header p { font-size: 0.82rem; color: var(--muted); margin-top: 2px; }
+    .container { padding: 16px 18px; }
+    .card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+      border: 1px solid var(--border);
+    }
+    .section-title {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--muted);
+      margin-bottom: 12px;
+      font-weight: 600;
+    }
+    .task-input-row { display: flex; gap: 8px; margin-bottom: 10px; }
+    input[type="text"], input[type="time"] {
+      flex: 1;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+    }
+    input:focus { border-color: var(--accent); }
+    button {
+      background: var(--accent);
+      color: #0f172a;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+    button.secondary {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    button.danger {
+      background: transparent;
+      color: var(--danger);
+      border: 1px solid var(--danger);
+    }
+    .item, .task-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .item:last-child, .task-item:last-child { border-bottom: none; }
+    .check {
+      width: 22px; height: 22px;
+      border-radius: 6px;
+      border: 2px solid var(--muted);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; font-size: 0.75rem; font-weight: bold;
+      margin-top: 2px;
+    }
+    .check.done {
+      background: var(--success);
+      border-color: var(--success);
+      color: #0f172a;
+    }
+    .delete-btn {
+      margin-left: auto;
+      background: none;
+      color: var(--danger);
+      padding: 6px 8px;
+      font-size: 0.9rem;
+    }
+    .timer-display {
+      font-size: 3.1rem;
+      font-weight: 700;
+      text-align: center;
+      margin: 10px 0 18px;
+      font-variant-numeric: tabular-nums;
+    }
+    .timer-controls { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+    .timer-presets { display: flex; gap: 8px; justify-content: center; margin-bottom: 14px; }
+    .timer-presets button {
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      font-size: 0.85rem;
+    }
+    .timer-presets button.active {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    nav {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: rgba(15, 23, 42, 0.97);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      padding: 9px 0 13px;
+      z-index: 20;
+    }
+    nav button {
+      background: none;
+      color: var(--muted);
+      font-size: 0.68rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      padding: 5px 8px;
+    }
+    nav button.active { color: var(--accent); }
+    nav button .icon { font-size: 1.2rem; }
+    .hidden { display: none !important; }
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 22px 10px;
+      font-size: 0.9rem;
+    }
+    .subject-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .subject-item:last-child { border-bottom: none; }
+    .big-btn {
+      width: 100%;
+      padding: 14px;
+      font-size: 0.95rem;
+      margin-bottom: 8px;
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .study-header { text-align: center; margin-bottom: 8px; }
+    .study-header strong { font-size: 1.15rem; color: var(--accent); }
+    .week-total {
+      text-align: center;
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .week-total strong { color: var(--text); font-size: 1.05rem; }
+    .date-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .date-nav button {
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      font-size: 1rem;
+    }
+    .date-label { font-size: 0.95rem; font-weight: 600; }
+    .session-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .session-item:last-child { border-bottom: none; }
+    .session-info { display: flex; flex-direction: column; gap: 2px; }
+    .session-info strong { font-size: 0.95rem; }
+    .session-info span { font-size: 0.8rem; color: var(--muted); }
+
+    /* Novos estilos de Tarefas */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      overflow-x: auto;
+    }
+    .tabs button {
+      background: #0f172a;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      font-size: 0.85rem;
+      white-space: nowrap;
+    }
+    .tabs button.active {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+    }
+    .days-selector {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin: 10px 0;
+    }
+    .day-chip {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 7px 10px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .day-chip.selected {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+    }
+    .task-meta {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+    .task-content { flex: 1; }
+    .time-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .time-row label {
+      font-size: 0.85rem;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1 id="header-title">Disciplina</h1>
+    <p id="header-sub">Seu hub diário</p>
+  </header>
+
+  <div class="container">
+    <!-- HOJE -->
+    <div id="page-hoje">
+      <div class="card">
+        <div class="section-title">Resumo de hoje</div>
+        <div id="hoje-resumo" style="font-size: 0.95rem; line-height: 1.6;"></div>
+      </div>
+      <div class="card">
+        <div class="section-title">Tarefas de hoje</div>
+        <div id="hoje-tarefas"></div>
+      </div>
+    </div>
+
+    <!-- TAREFAS -->
+    <div id="page-tarefas" class="hidden">
+      <div class="card">
+        <div class="section-title">Nova tarefa</div>
+        <input type="text" id="task-input" placeholder="O que precisa ser feito?" style="width:100%; margin-bottom:10px;">
+        
+        <div class="time-row">
+          <label>
+            <input type="checkbox" id="all-day-check" checked onchange="toggleTimeInput()"> Dia todo
+          </label>
+          <input type="time" id="task-time" class="hidden" style="flex:0 0 120px;">
+        </div>
+
+        <div style="font-size:0.8rem; color:var(--muted); margin-bottom:6px;">Repetir nos dias:</div>
+        <div class="days-selector" id="days-selector">
+          <div class="day-chip" data-day="seg" onclick="toggleDay(this)">Seg</div>
+          <div class="day-chip" data-day="ter" onclick="toggleDay(this)">Ter</div>
+          <div class="day-chip" data-day="qua" onclick="toggleDay(this)">Qua</div>
+          <div class="day-chip" data-day="qui" onclick="toggleDay(this)">Qui</div>
+          <div class="day-chip" data-day="sex" onclick="toggleDay(this)">Sex</div>
+          <div class="day-chip" data-day="sab" onclick="toggleDay(this)">Sáb</div>
+          <div class="day-chip" data-day="dom" onclick="toggleDay(this)">Dom</div>
+        </div>
+        <div style="font-size:0.75rem; color:var(--muted); margin-bottom:12px;">
+          (Nenhum dia = tarefa de uma vez só)
+        </div>
+
+        <button onclick="addTask()" style="width:100%;">Adicionar tarefa</button>
+      </div>
+
+      <div class="tabs">
+        <button class="active" onclick="setTaskView('hoje', this)">Hoje</button>
+        <button onclick="setTaskView('amanha', this)">Amanhã</button>
+        <button onclick="setTaskView('todas', this)">Todas</button>
+        <button onclick="setTaskView('lixeira', this)">Lixeira</button>
+      </div>
+
+      <div class="card">
+        <div id="task-list"></div>
+      </div>
+    </div>
+
+    <!-- TIMER -->
+    <div id="page-timer" class="hidden">
+      <div class="card">
+        <div class="section-title">Foco</div>
+        <div class="timer-presets">
+          <button onclick="setTimer(25)" id="preset-25" class="active">25 min</button>
+          <button onclick="setTimer(50)" id="preset-50">50 min</button>
+          <button onclick="setTimer(5)" id="preset-5">5 min</button>
+        </div>
+        <div class="timer-display" id="timer-display">25:00</div>
+        <div class="timer-controls">
+          <button onclick="toggleTimer()" id="timer-btn">Iniciar</button>
+          <button class="secondary" onclick="resetTimer()">Reset</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TREINOS -->
+    <div id="page-treinos" class="hidden">
+      <div class="card">
+        <div class="section-title">Treinos de hoje</div>
+        <div id="workout-list"></div>
+        <div style="margin-top: 14px;">
+          <div class="task-input-row">
+            <input type="text" id="workout-input" placeholder="Adicionar treino...">
+            <button onclick="addWorkout()">+</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- APROVADO -->
+    <div id="page-aprovado" class="hidden">
+      <div class="card">
+        <div class="section-title">Matérias da semana</div>
+        <div class="week-total" id="week-total">0h 00min</div>
+        <canvas id="weekChart" height="160"></canvas>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Horas por dia</div>
+        <canvas id="daysChart" height="150"></canvas>
+      </div>
+
+      <div class="card hidden" id="study-session">
+        <div class="study-header">
+          Estudando: <strong id="current-subject">—</strong>
+        </div>
+        <div class="timer-display" id="study-timer">00:00</div>
+        <div class="timer-controls">
+          <button onclick="toggleStudyTimer()" id="study-btn">Pausar</button>
+          <button class="danger" onclick="finishStudy()">Finalizar</button>
+        </div>
+      </div>
+
+      <div class="card" id="start-study-card">
+        <div class="section-title">Começar a estudar</div>
+        <div id="no-subjects-msg" class="empty">Adicione matérias abaixo primeiro</div>
+        <div id="subject-buttons"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Histórico do dia</div>
+        <div class="date-nav">
+          <button onclick="changeDay(-1)">‹</button>
+          <div class="date-label" id="selected-date-label">Hoje</div>
+          <button onclick="changeDay(1)">›</button>
+        </div>
+        <div id="day-sessions"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Suas matérias</div>
+        <div class="task-input-row">
+          <input type="text" id="subject-input" placeholder="Nova matéria...">
+          <button onclick="addSubject()">+</button>
+        </div>
+        <div id="subjects-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <nav>
+    <button class="active" onclick="showPage('hoje', this)">
+      <span class="icon">⌂</span>Hoje
+    </button>
+    <button onclick="showPage('tarefas', this)">
+      <span class="icon">✓</span>Tarefas
+    </button>
+    <button onclick="showPage('timer', this)">
+      <span class="icon">⏱</span>Timer
+    </button>
+    <button onclick="showPage('treinos', this)">
+      <span class="icon">🏋</span>Treinos
+    </button>
+    <button onclick="showPage('aprovado', this)">
+      <span class="icon">📚</span>Aprovado
+    </button>
+  </nav>
+
+  <script>
+    // ========== DADOS ==========
+    let tasks = [];          // tarefas ativas
+    let completedTasks = []; // lixeira (só as de uma vez)
+    let workouts = [];
+    let subjects = [];
+    let sessions = [];
+
+    let timerSeconds = 25 * 60, timerInterval = null, isRunning = false;
+    let studySeconds = 0, studyInterval = null, isStudying = false, currentSubject = null;
+    let weekChart = null, daysChart = null;
+    let selectedDate = new Date();
+    let currentTaskView = 'hoje';
+    let selectedDays = [];
+
+    const dayMap = { 0:'dom', 1:'seg', 2:'ter', 3:'qua', 4:'qui', 5:'sex', 6:'sab' };
+    const dayNames = { seg:'Seg', ter:'Ter', qua:'Qua', qui:'Qui', sex:'Sex', sab:'Sáb', dom:'Dom' };
+
+    try {
+      tasks = JSON.parse(localStorage.getItem('disciplina_tasks_v2') || '[]');
+      completedTasks = JSON.parse(localStorage.getItem('disciplina_completed') || '[]');
+      workouts = JSON.parse(localStorage.getItem('disciplina_workouts') || '[]');
+      subjects = JSON.parse(localStorage.getItem('disciplina_subjects') || '[]');
+      sessions = JSON.parse(localStorage.getItem('disciplina_sessions') || '[]');
+    } catch(e) {}
+
+    function saveData() {
+      try {
+        localStorage.setItem('disciplina_tasks_v2', JSON.stringify(tasks));
+        localStorage.setItem('disciplina_completed', JSON.stringify(completedTasks));
+        localStorage.setItem('disciplina_workouts', JSON.stringify(workouts));
+        localStorage.setItem('disciplina_subjects', JSON.stringify(subjects));
+        localStorage.setItem('disciplina_sessions', JSON.stringify(sessions));
+      } catch(e) {}
+    }
+
+    function formatDate(d) {
+      return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+    }
+    function isSameDay(d1, d2) {
+      return formatDate(d1) === formatDate(d2);
+    }
+    function getDayKey(date) {
+      return dayMap[date.getDay()];
+    }
+
+    // ========== NAVEGAÇÃO ==========
+    function showPage(page, btn) {
+      var pages = ['hoje','tarefas','timer','treinos','aprovado'];
+      for (var i=0;i<pages.length;i++) document.getElementById('page-'+pages[i]).classList.add('hidden');
+      document.getElementById('page-'+page).classList.remove('hidden');
+
+      var buttons = document.querySelectorAll('nav button');
+      for (var i=0;i<buttons.length;i++) buttons[i].classList.remove('active');
+      if (btn) btn.classList.add('active');
+
+      var titles = {
+        hoje: ['Disciplina','Seu hub diário'],
+        tarefas: ['Tarefas','Organize seu dia'],
+        timer: ['Timer','Foco no momento'],
+        treinos: ['Treinos','Corpo em movimento'],
+        aprovado: ['Aprovado','Seus estudos']
+      };
+      document.getElementById('header-title').textContent = titles[page][0];
+      document.getElementById('header-sub').textContent = titles[page][1];
+
+      if (page === 'hoje') renderHoje();
+      if (page === 'tarefas') renderTaskList();
+      if (page === 'treinos') renderWorkouts();
+      if (page === 'aprovado') {
+        renderSubjects();
+        renderSubjectButtons();
+        updateCharts();
+        renderDaySessions();
+        updateStudyUI();
+      }
+    }
+
+    // ========== TAREFAS (NOVO SISTEMA) ==========
+    function toggleDay(el) {
+      var day = el.getAttribute('data-day');
+      if (el.classList.contains('selected')) {
+        el.classList.remove('selected');
+        selectedDays = selectedDays.filter(function(d){ return d !== day; });
+      } else {
+        el.classList.add('selected');
+        selectedDays.push(day);
+      }
+    }
+
+    function toggleTimeInput() {
+      var check = document.getElementById('all-day-check');
+      var timeInput = document.getElementById('task-time');
+      if (check.checked) {
+        timeInput.classList.add('hidden');
+      } else {
+        timeInput.classList.remove('hidden');
+      }
+    }
+
+    function addTask() {
+      var input = document.getElementById('task-input');
+      var text = input.value.trim();
+      if (!text) return;
+
+      var allDay = document.getElementById('all-day-check').checked;
+      var time = allDay ? null : document.getElementById('task-time').value || null;
+
+      var task = {
+        id: Date.now(),
+        text: text,
+        time: time,
+        recurrence: selectedDays.slice(), // cópia
+        completedDates: [],
+        createdAt: formatDate(new Date())
+      };
+
+      tasks.push(task);
+      saveData();
+
+      // limpa formulário
+      input.value = '';
+      selectedDays = [];
+      var chips = document.querySelectorAll('.day-chip');
+      for (var i=0;i<chips.length;i++) chips[i].classList.remove('selected');
+      document.getElementById('all-day-check').checked = true;
+      document.getElementById('task-time').classList.add('hidden');
+
+      renderTaskList();
+      renderHoje();
+    }
+
+    function isTaskDueOn(task, date) {
+      var key = getDayKey(date);
+      if (task.recurrence.length === 0) {
+        // tarefa de uma vez: só aparece no dia que foi criada (ou se ainda não foi concluída)
+        return true; // vamos filtrar melhor na renderização
+      }
+      return task.recurrence.indexOf(key) !== -1;
+    }
+
+    function isCompletedOn(task, dateStr) {
+      return task.completedDates.indexOf(dateStr) !== -1;
+    }
+
+    function getTasksForDate(date) {
+      var dateStr = formatDate(date);
+      var result = [];
+
+      for (var i=0; i<tasks.length; i++) {
+        var t = tasks[i];
+
+        if (t.recurrence.length === 0) {
+          // one-time: só mostra se ainda não foi para a lixeira
+          // e se a data for >= createdAt (simplificado: mostra sempre até concluir)
+          result.push(t);
+        } else {
+          // recorrente
+          if (isTaskDueOn(t, date) && !isCompletedOn(t, dateStr)) {
+            result.push(t);
+          }
+        }
+      }
+      return result;
+    }
+
+    function completeTask(id) {
+      var task = null;
+      for (var i=0;i<tasks.length;i++) {
+        if (tasks[i].id === id) { task = tasks[i]; break; }
+      }
+      if (!task) return;
+
+      var todayStr = formatDate(new Date());
+
+      if (task.recurrence.length === 0) {
+        // one-time → vai para lixeira
+        completedTasks.unshift({
+          id: task.id,
+          text: task.text,
+          time: task.time,
+          completedAt: todayStr
+        });
+        tasks = tasks.filter(function(t){ return t.id !== id; });
+      } else {
+        // recorrente → marca só o dia de hoje
+        if (task.completedDates.indexOf(todayStr) === -1) {
+          task.completedDates.push(todayStr);
+        }
+      }
+
+      saveData();
+      renderTaskList();
+      renderHoje();
+    }
+
+    function deleteTaskPermanent(id) {
+      if (!confirm('Excluir permanentemente?')) return;
+      tasks = tasks.filter(function(t){ return t.id !== id; });
+      saveData();
+      renderTaskList();
+      renderHoje();
+    }
+
+    function emptyTrash() {
+      if (!confirm('Esvaziar a lixeira?')) return;
+      completedTasks = [];
+      saveData();
+      renderTaskList();
+    }
+
+    function setTaskView(view, btn) {
+      currentTaskView = view;
+      var buttons = document.querySelectorAll('.tabs button');
+      for (var i=0;i<buttons.length;i++) buttons[i].classList.remove('active');
+      if (btn) btn.classList.add('active');
+      renderTaskList();
+    }
+
+    function renderTaskList() {
+      var list = document.getElementById('task-list');
+      var html = '';
+
+      if (currentTaskView === 'lixeira') {
+        if (completedTasks.length === 0) {
+          list.innerHTML = '<div class="empty">Lixeira vazia</div>';
+          return;
+        }
+        html += '<button class="danger" style="width:100%;margin-bottom:12px;" onclick="emptyTrash()">Esvaziar lixeira</button>';
+        for (var i=0;i<completedTasks.length;i++) {
+          var t = completedTasks[i];
+          html += '<div class="task-item">';
+          html += '<div class="check done">✓</div>';
+          html += '<div class="task-content"><div>'+t.text+'</div>';
+          html += '<div class="task-meta">Concluída em '+t.completedAt+'</div></div>';
+          html += '</div>';
+        }
+        list.innerHTML = html;
+        return;
+      }
+
+      var targetDate = new Date();
+      if (currentTaskView === 'amanha') {
+        targetDate.setDate(targetDate.getDate() + 1);
+      }
+
+      var toShow = [];
+      if (currentTaskView === 'todas') {
+        toShow = tasks.slice();
+      } else {
+        toShow = getTasksForDate(targetDate);
+      }
+
+      // para "todas" e one-time, filtramos os one-time que já não deveriam aparecer? 
+      // Simplificação: em "todas" mostra todas as ativas
+
+      if (toShow.length === 0) {
+        list.innerHTML = '<div class="empty">Nenhuma tarefa</div>';
+        return;
+      }
+
+      for (var i=0;i<toShow.length;i++) {
+        var t = toShow[i];
+        var timeStr = t.time ? t.time : 'Dia todo';
+        var recStr = '';
+        if (t.recurrence.length > 0) {
+          recStr = t.recurrence.map(function(d){ return dayNames[d]; }).join(', ');
+        } else {
+          recStr = 'Uma vez';
+        }
+
+        html += '<div class="task-item">';
+        html += '<div class="check" onclick="completeTask('+t.id+')"></div>';
+        html += '<div class="task-content">';
+        html += '<div>'+t.text+'</div>';
+        html += '<div class="task-meta">'+timeStr+' • '+recStr+'</div>';
+        html += '</div>';
+        html += '<button class="delete-btn" onclick="deleteTaskPermanent('+t.id+')">✕</button>';
+        html += '</div>';
+      }
+      list.innerHTML = html;
+    }
+
+    // ========== TREINOS ==========
+    function addWorkout() {
+      var input = document.getElementById('workout-input');
+      var text = input.value.trim();
+      if (!text) return;
+      workouts.push({ id: Date.now(), text: text, done: false });
+      saveData(); input.value = ''; renderWorkouts(); renderHoje();
+    }
+    function toggleWorkout(id) {
+      for (var i=0;i<workouts.length;i++) if (workouts[i].id===id) { workouts[i].done=!workouts[i].done; break; }
+      saveData(); renderWorkouts(); renderHoje();
+    }
+    function deleteWorkout(id) {
+      workouts = workouts.filter(function(w){return w.id!==id;});
+      saveData(); renderWorkouts(); renderHoje();
+    }
+    function renderWorkouts() {
+      var list = document.getElementById('workout-list');
+      if (!workouts.length) { list.innerHTML = '<div class="empty">Nenhum treino adicionado</div>'; return; }
+      var html = '';
+      for (var i=0;i<workouts.length;i++) {
+        var w = workouts[i];
+        html += '<div class="item'+(w.done?' done':'')+'"><div class="check" onclick="toggleWorkout('+w.id+')">'+(w.done?'✓':'')+'</div>';
+        html += '<span>'+w.text+'</span><button class="delete-btn" onclick="deleteWorkout('+w.id+')">✕</button></div>';
+      }
+      list.innerHTML = html;
+    }
+
+    // ========== TIMER GERAL ==========
+    function setTimer(m) {
+      if (isRunning) return;
+      timerSeconds = m*60; updateTimerDisplay();
+      var presets = document.querySelectorAll('.timer-presets button');
+      for (var i=0;i<presets.length;i++) presets[i].classList.remove('active');
+      var btn = document.getElementById('preset-'+m); if (btn) btn.classList.add('active');
+    }
+    function updateTimerDisplay() {
+      var m = Math.floor(timerSeconds/60), s = timerSeconds%60;
+      document.getElementById('timer-display').textContent = (m<10?'0'+m:m)+':'+(s<10?'0'+s:s);
+    }
+    function toggleTimer() {
+      if (isRunning) {
+        clearInterval(timerInterval); isRunning=false;
+        document.getElementById('timer-btn').textContent='Continuar';
+      } else {
+        isRunning=true; document.getElementById('timer-btn').textContent='Pausar';
+        timerInterval = setInterval(function(){
+          if (timerSeconds>0) { timerSeconds--; updateTimerDisplay(); }
+          else {
+            clearInterval(timerInterval); isRunning=false;
+            document.getElementById('timer-btn').textContent='Iniciar';
+            if (navigator.vibrate) navigator.vibrate([200,100,200]);
+            alert('Tempo finalizado');
+          }
+        },1000);
+      }
+    }
+    function resetTimer() {
+      clearInterval(timerInterval); isRunning=false; timerSeconds=25*60;
+      updateTimerDisplay(); document.getElementById('timer-btn').textContent='Iniciar';
+      var presets = document.querySelectorAll('.timer-presets button');
+      for (var i=0;i<presets.length;i++) presets[i].classList.remove('active');
+      document.getElementById('preset-25').classList.add('active');
+    }
+
+    // ========== HOJE ==========
+    function renderHoje() {
+      var todayTasks = getTasksForDate(new Date());
+      var doneWorkouts = 0;
+      for (var i=0;i<workouts.length;i++) if (workouts[i].done) doneWorkouts++;
+
+      document.getElementById('hoje-resumo').innerHTML =
+        '<div>Tarefas de hoje: <strong>'+todayTasks.length+'</strong></div>'+
+        '<div style="margin-top:6px">Treinos: <strong>'+doneWorkouts+'/'+workouts.length+'</strong></div>';
+
+      var list = document.getElementById('hoje-tarefas');
+      if (todayTasks.length === 0) {
+        list.innerHTML = '<div class="empty">Nenhuma tarefa para hoje</div>';
+      } else {
+        var html = '';
+        for (var i=0;i<todayTasks.length;i++) {
+          var t = todayTasks[i];
+          var timeStr = t.time ? t.time : 'Dia todo';
+          html += '<div class="task-item">';
+          html += '<div class="check" onclick="completeTask('+t.id+')"></div>';
+          html += '<div class="task-content"><div>'+t.text+'</div>';
+          html += '<div class="task-meta">'+timeStr+'</div></div>';
+          html += '</div>';
+        }
+        list.innerHTML = html;
+      }
+    }
+
+    // ========== APROVADO (mantido) ==========
+    function addSubject() {
+      var input = document.getElementById('subject-input');
+      var name = input.value.trim();
+      if (!name) return;
+      if (subjects.indexOf(name) !== -1) { alert('Matéria já existe'); return; }
+      subjects.push(name); saveData(); input.value='';
+      renderSubjects(); renderSubjectButtons();
+    }
+    function deleteSubject(name) {
+      if (!confirm('Remover "'+name+'"?')) return;
+      subjects = subjects.filter(function(s){return s!==name;});
+      saveData(); renderSubjects(); renderSubjectButtons(); updateCharts();
+    }
+    function renderSubjects() {
+      var list = document.getElementById('subjects-list');
+      if (!subjects.length) { list.innerHTML = '<div class="empty">Nenhuma matéria ainda</div>'; return; }
+      var html='';
+      for (var i=0;i<subjects.length;i++) {
+        html += '<div class="subject-item"><span>'+subjects[i]+'</span>';
+        html += '<button class="delete-btn" onclick="deleteSubject(\''+subjects[i].replace(/'/g,"\\'")+'\')">✕</button></div>';
+      }
+      list.innerHTML = html;
+    }
+    function renderSubjectButtons() {
+      var container = document.getElementById('subject-buttons');
+      var msg = document.getElementById('no-subjects-msg');
+      if (!subjects.length) { msg.style.display='block'; container.innerHTML=''; return; }
+      msg.style.display='none';
+      var html='';
+      for (var i=0;i<subjects.length;i++) {
+        html += '<button class="big-btn" onclick="startStudy(\''+subjects[i].replace(/'/g,"\\'")+'\')">'+subjects[i]+'</button>';
+      }
+      container.innerHTML = html;
+    }
+
+    function startStudy(subject) {
+      if (isStudying) { alert('Termine a sessão atual primeiro'); return; }
+      currentSubject = subject; studySeconds = 0; isStudying = true;
+      document.getElementById('current-subject').textContent = subject;
+      document.getElementById('study-timer').textContent = '00:00';
+      document.getElementById('study-btn').textContent = 'Pausar';
+      document.getElementById('study-session').classList.remove('hidden');
+      document.getElementById('start-study-card').classList.add('hidden');
+      studyInterval = setInterval(function(){ studySeconds++; updateStudyDisplay(); },1000);
+    }
+    function updateStudyDisplay() {
+      var m = Math.floor(studySeconds/60), s = studySeconds%60;
+      document.getElementById('study-timer').textContent = (m<10?'0'+m:m)+':'+(s<10?'0'+s:s);
+    }
+    function toggleStudyTimer() {
+      if (!isStudying) return;
+      if (studyInterval) {
+        clearInterval(studyInterval); studyInterval=null;
+        document.getElementById('study-btn').textContent='Continuar';
+      } else {
+        studyInterval = setInterval(function(){ studySeconds++; updateStudyDisplay(); },1000);
+        document.getElementById('study-btn').textContent='Pausar';
+      }
+    }
+    function finishStudy() {
+      if (!isStudying) return;
+      clearInterval(studyInterval); studyInterval=null;
+      var minutes = Math.round(studySeconds/60);
+      if (minutes < 1 && studySeconds > 15) minutes = 1;
+      if (minutes > 0) {
+        sessions.push({
+          id: Date.now(),
+          subject: currentSubject,
+          minutes: minutes,
+          date: formatDate(new Date())
+        });
+        saveData();
+        alert('Registrado: '+minutes+' min de '+currentSubject);
+      }
+      isStudying=false; currentSubject=null; studySeconds=0;
+      document.getElementById('study-session').classList.add('hidden');
+      document.getElementById('start-study-card').classList.remove('hidden');
+      updateCharts();
+      renderDaySessions();
+    }
+    function updateStudyUI() {
+      if (isStudying) {
+        document.getElementById('study-session').classList.remove('hidden');
+        document.getElementById('start-study-card').classList.add('hidden');
+      } else {
+        document.getElementById('study-session').classList.add('hidden');
+        document.getElementById('start-study-card').classList.remove('hidden');
+      }
+    }
+
+    function changeDay(delta) {
+      selectedDate.setDate(selectedDate.getDate() + delta);
+      renderDaySessions();
+    }
+    function renderDaySessions() {
+      var label = document.getElementById('selected-date-label');
+      var today = new Date();
+      if (isSameDay(selectedDate, today)) label.textContent = 'Hoje';
+      else {
+        label.textContent = String(selectedDate.getDate()).padStart(2,'0') + '/' +
+                            String(selectedDate.getMonth()+1).padStart(2,'0') + '/' +
+                            selectedDate.getFullYear();
+      }
+
+      var dateStr = formatDate(selectedDate);
+      var daySessions = sessions.filter(function(s){ return s.date === dateStr; });
+
+      var list = document.getElementById('day-sessions');
+      if (!daySessions.length) {
+        list.innerHTML = '<div class="empty">Nenhuma atividade neste dia</div>';
+        return;
+      }
+      var html = '';
+      for (var i=0;i<daySessions.length;i++) {
+        var s = daySessions[i];
+        html += '<div class="session-item">';
+        html += '<div class="session-info"><strong>'+s.subject+'</strong><span>'+s.minutes+' min</span></div>';
+        html += '<button class="delete-btn" onclick="deleteSession('+s.id+')">✕</button>';
+        html += '</div>';
+      }
+      list.innerHTML = html;
+    }
+    function deleteSession(id) {
+      if (!confirm('Apagar esta sessão?')) return;
+      sessions = sessions.filter(function(s){ return s.id !== id; });
+      saveData();
+      renderDaySessions();
+      updateCharts();
+    }
+
+    function getWeekBounds() {
+      var now = new Date();
+      var day = now.getDay();
+      var mondayOffset = day === 0 ? -6 : 1 - day;
+      var monday = new Date(now);
+      monday.setDate(now.getDate() + mondayOffset);
+      monday.setHours(0,0,0,0);
+      return monday;
+    }
+
+    function updateCharts() {
+      var monday = getWeekBounds();
+      var subjectData = {};
+      var dayData = [0,0,0,0,0,0,0];
+
+      for (var i = 0; i < subjects.length; i++) subjectData[subjects[i]] = 0;
+
+      for (var i = 0; i < sessions.length; i++) {
+        var s = sessions[i];
+        var d = new Date(s.date + 'T12:00:00');
+        if (d >= monday) {
+          if (subjectData.hasOwnProperty(s.subject)) subjectData[s.subject] += s.minutes;
+          var wd = d.getDay();
+          var idx = wd === 0 ? 6 : wd - 1;
+          dayData[idx] += s.minutes;
+        }
+      }
+
+      var totalMin = 0;
+      for (var k in subjectData) totalMin += subjectData[k];
+      var h = Math.floor(totalMin / 60);
+      var m = totalMin % 60;
+      document.getElementById('week-total').innerHTML =
+        '<strong>' + h + 'h ' + (m < 10 ? '0' + m : m) + 'min</strong> esta semana';
+
+      var labels = [], values = [], rawMinutes = [];
+      for (var sub in subjectData) {
+        labels.push(sub);
+        values.push(+(subjectData[sub] / 60).toFixed(2));
+        rawMinutes.push(subjectData[sub]);
+      }
+      if (labels.length === 0) { labels = ['—']; values = [0]; rawMinutes = [0]; }
+
+      var ctx1 = document.getElementById('weekChart').getContext('2d');
+      if (weekChart) weekChart.destroy();
+      weekChart = new Chart(ctx1, {
+        type: 'bar',
+        data: {
+          labels: labels,
+          datasets: [{ data: values, backgroundColor: '#38bdf8', borderRadius: 8, maxBarThickness: 42 }]
+        },
+        options: {
+          responsive: true,
+          layout: { padding: { top: 28 } },
+          plugins: {
+            legend: { display: false },
+            tooltip: { enabled: false },
+            datalabels: {
+              anchor: 'end', align: 'top', color: '#e2e8f0',
+              font: { size: 11, weight: '600' },
+              formatter: function(value, ctx) {
+                var mins = rawMinutes[ctx.dataIndex];
+                if (mins === 0) return '';
+                var hh = Math.floor(mins / 60);
+                var mm = mins % 60;
+                if (hh === 0) return mm + 'min';
+                if (mm === 0) return hh + 'h';
+                return hh + 'h ' + mm + 'min';
+              }
+            }
+          },
+          scales: {
+            y: { beginAtZero: true, display: false, grid: { display: false } },
+            x: { ticks: { color: '#94a3b8', font: { size: 12 } }, grid: { display: false } }
+          }
+        },
+        plugins: [ChartDataLabels]
+      });
+
+      var dayLabels = ['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
+      var dayValues = dayData.map(function(v){ return +(v/60).toFixed(2); });
+
+      var ctx2 = document.getElementById('daysChart').getContext('2d');
+      if (daysChart) daysChart.destroy();
+      daysChart = new Chart(ctx2, {
+        type: 'bar',
+        data: {
+          labels: dayLabels,
+          datasets: [{ data: dayValues, backgroundColor: '#4ade80', borderRadius: 8, maxBarThickness: 32 }]
+        },
+        options: {
+          responsive: true,
+          layout: { padding: { top: 28 } },
+          plugins: {
+            legend: { display: false },
+            tooltip: { enabled: false },
+            datalabels: {
+              anchor: 'end', align: 'top', color: '#e2e8f0',
+              font: { size: 11, weight: '600' },
+              formatter: function(value, ctx) {
+                var mins = dayData[ctx.dataIndex];
+                if (mins === 0) return '';
+                var hh = Math.floor(mins / 60);
+                var mm = mins % 60;
+                if (hh === 0) return mm + 'min';
+                if (mm === 0) return hh + 'h';
+                return hh + 'h ' + mm + 'min';
+              }
+            }
+          },
+          scales: {
+            y: { beginAtZero: true, display: false, grid: { display: false } },
+            x: { ticks: { color: '#94a3b8', font: { size: 12 } }, grid: { display: false } }
+          }
+        },
+        plugins: [ChartDataLabels]
+      });
+    }
+
+    // Init
+    renderHoje();
+    renderWorkouts();
+    updateTimerDisplay();
+
+    document.getElementById('task-input').addEventListener('keypress', function(e){ if(e.key==='Enter') addTask(); });
+    document.getElementById('workout-input').addEventListener('keypress', function(e){ if(e.key==='Enter') addWorkout(); });
+    document.getElementById('subject-input').addEventListener('keypress', function(e){ if(e.key==='Enter') addSubject(); });
+  </script>
+</body>
+</html>
